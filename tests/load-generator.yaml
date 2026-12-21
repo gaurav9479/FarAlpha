@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load-generator
+  namespace: flask-mongo
+spec:
+  restartPolicy: Never
+  containers:
+    - name: requests
+      image: python:3.12-alpine
+      command:
+        - python
+        - -u
+        - -c
+        - |
+          from concurrent.futures import ThreadPoolExecutor
+          from urllib.request import urlopen
+
+          def send_requests(_):
+              while True:
+                  try:
+                      with urlopen("http://flask-app:5000/", timeout=3) as response:
+                          response.read()
+                  except Exception:
+                      pass
+
+          with ThreadPoolExecutor(max_workers=32) as pool:
+              list(pool.map(send_requests, range(32)))
+      resources:
+        requests:
+          cpu: 100m
+          memory: 64Mi
+        limits:
+          cpu: 1000m
+          memory: 256Mi
